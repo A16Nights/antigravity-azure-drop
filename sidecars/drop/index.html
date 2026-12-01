@@ -169,6 +169,7 @@
     }
     .alert-box:hover { border-color: rgba(251, 191, 36, 0.72); background: rgba(245, 158, 11, 0.14); }
     .alert-box code { background: rgba(15,23,42,0.5); padding: 1px 6px; border-radius: 5px; color: #38bdf8; }
+    [data-theme="light"] .alert-box code { background: rgba(2, 132, 199, 0.12); color: #0369a1; }
     .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; margin-top: 8px; }
     .img-card {
       background: var(--surface-2); border: 1px solid var(--border);
@@ -185,6 +186,7 @@
       height: 108px; background: rgba(2,6,23,0.45); display: flex; align-items: center; justify-content: center;
       overflow: hidden; cursor: pointer;
     }
+    [data-theme="light"] .img-thumb { background: rgba(226, 232, 240, 0.68); }
     .img-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
     .img-thumb:hover img { transform: scale(1.04); }
     .img-meta { padding: 8px 9px; display: flex; flex-direction: column; gap: 5px; }
