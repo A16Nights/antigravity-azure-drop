@@ -220,6 +220,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, resInsert);
     }
 
+    if (req.method === "GET" && pathname === "/api/health/selectors") {
+      const { buildSelectorHealthSummary } = await import("../../lib/selector-health.mjs");
+      const status = typeof injector.getStatus === "function" ? injector.getStatus() : {};
+      return sendJson(res, 200, { ok: true, ...buildSelectorHealthSummary(status) });
+    }
+
     if (req.method === "POST" && pathname === "/api/open-dir") {
       const body = await readBody(req);
       return sendJson(res, 200, openDirectoryInExplorer(body.dir));
