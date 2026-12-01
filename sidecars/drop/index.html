@@ -223,7 +223,7 @@
       <div class="top-actions">
         <button id="btn-reinject" class="primary" onclick="reinjectCdp()" title="重新扫描并注入 Antigravity 主窗口">↻ 重连</button>
         <button id="btnThemeToggle" onclick="toggleLightDark()" title="切换暗色/亮色主题">🌙</button>
-        <button id="agy-upd-btn" class="ver-pill" onclick="checkUpdate(true)" title="点击检查 GitHub 最新版本">v1.0.0</button>
+        <button id="agy-upd-btn" class="ver-pill" title="点击查看版本与更新设置">v1.0.3</button>
       </div>
     </div>
 
@@ -450,7 +450,7 @@
     function render() {
       if (!state) return;
       const { config, stats, cdp, gallery, version } = state;
-      document.getElementById("agy-upd-btn").textContent = "v" + (version || "1.0.0");
+      if (!window.__AGY_KIT_UPDATE_HANDLED__) document.getElementById("agy-upd-btn").textContent = "v" + (version || "1.0.3");
 
       const pill = document.getElementById("cdp-pill");
       const alertBox = document.getElementById("cdp-offline-alert");
