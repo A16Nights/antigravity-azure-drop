@@ -510,7 +510,7 @@
       if (bodyEl) {
         bodyEl.classList.toggle("row-dim", !isEnabled);
         bodyEl.setAttribute("aria-disabled", isEnabled ? "false" : "true");
-        if (!isEnabled) bodyEl.title = "需先开启右上角「苍蓝空投总开关」才会生效";
+        if (!isEnabled) bodyEl.title = "需先开启右上角「苍蓝流笺总开关」才会生效";
         else bodyEl.removeAttribute("title");
         bodyEl.querySelectorAll("input, select, button").forEach((el) => {
           el.disabled = !isEnabled;
