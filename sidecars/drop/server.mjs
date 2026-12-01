@@ -268,13 +268,18 @@ const server = http.createServer(async (req, res) => {
         res.end("Not found");
         return;
       }
-      const buf = fs.readFileSync(full);
+      const stat = fs.statSync(full);
       res.writeHead(200, {
         "Content-Type": mime,
-        "Content-Length": buf.length,
+        "Content-Length": stat.size,
         "Cache-Control": "private, max-age=300",
       });
-      res.end(buf);
+      const stream = fs.createReadStream(full);
+      stream.on("error", () => {
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
+      stream.pipe(res);
       return;
     }
 
@@ -284,10 +289,18 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on("error", (err) => {
+  if (err && err.code === "EADDRINUSE") {
+    server.listen(0, HOST);
+  }
+});
+
 server.listen(PORT, HOST, () => {
   try {
-    const webUrl = `http://${HOST}:${PORT}/` + (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
-    registerSidecarRuntime("azure-drop", { port: PORT, url: webUrl });
+    const addr = server.address();
+    const actualPort = typeof addr === "object" && addr ? addr.port : PORT;
+    const webUrl = `http://${HOST}:${actualPort}/` + (TOKEN ? `?token=${encodeURIComponent(TOKEN)}` : "");
+    registerSidecarRuntime("azure-drop", { port: actualPort, url: webUrl });
   } catch {}
 });
 
