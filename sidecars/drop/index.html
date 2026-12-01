@@ -125,7 +125,22 @@
     .row-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .row-title { font-size: 12.8px; font-weight: 500; }
     .row-desc { font-size: 11.5px; color: var(--muted); }
-    .row-dim { opacity: 0.48; }
+    .row-dim {
+      opacity: 0.44;
+      filter: grayscale(0.45);
+      cursor: not-allowed;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+    .row-dim:hover { background: transparent; }
+    .row-dim input,
+    .row-dim select,
+    .row-dim button,
+    .row-dim label {
+      pointer-events: none;
+    }
+    #drop-settings-body {
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
 
     .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 2px; transition: border-color 0.16s ease; }
     .seg:hover { border-color: var(--neko-border-hi, rgba(56, 189, 248, 0.45)); }
@@ -255,6 +270,7 @@
         <label class="switch" title="总开关"><input type="checkbox" id="cfg-enabled" onchange="savePatch({enabled:this.checked})" /><span class="slider"></span></label>
       </div>
 
+      <div id="drop-settings-body">
       <div class="row">
         <div class="row-info">
           <div class="row-title">输入框显示形态</div>
@@ -330,7 +346,7 @@
         <label class="switch"><input type="checkbox" id="cfg-toast" onchange="savePatch({showPageToast:this.checked})" /><span class="slider"></span></label>
       </div>
 
-      <div class="row">
+      <div class="row" id="row-plain-path-opts">
         <div class="row-info">
           <div class="row-title">纯文本路径细节（含空格加引号 / 路径分隔符）</div>
           <div class="row-desc">纯文本路径模式或开启附带路径时生效</div>
@@ -346,6 +362,7 @@
             <option value="win32">反斜杠 \</option>
           </select>
         </div>
+      </div>
       </div>
 
       <div class="row" style="flex-direction:column;align-items:stretch;">
@@ -471,13 +488,14 @@
       document.getElementById("st-imgs").textContent = String(gallery?.total || 0);
       document.getElementById("st-bytes").textContent = fmtBytes(gallery?.totalBytes || 0);
 
+      const isEnabled = config.enabled !== false;
       const isMention = config.insertMode !== "path";
-      document.getElementById("cfg-enabled").checked = config.enabled !== false;
+      const appendPlain = config.appendPlainPath === true;
+      document.getElementById("cfg-enabled").checked = isEnabled;
       document.getElementById("mode-mention").classList.toggle("active", isMention);
       document.getElementById("mode-path").classList.toggle("active", !isMention);
-      document.getElementById("cfg-append-path").checked = config.appendPlainPath === true;
+      document.getElementById("cfg-append-path").checked = appendPlain;
       document.getElementById("cfg-trailing-space").checked = config.trailingSpace !== false;
-      document.getElementById("row-append-path").classList.toggle("row-dim", !isMention);
       document.getElementById("cfg-drag").checked = config.dragInsertPath !== false;
       document.getElementById("cfg-paste-file").checked = config.pasteFilePath !== false;
       document.getElementById("cfg-paste-img").checked = config.pasteLosslessImage !== false;
@@ -486,6 +504,39 @@
       document.getElementById("cfg-toast").checked = config.showPageToast !== false;
       document.getElementById("cfg-quote").checked = config.quotePathsWithSpaces !== false;
       document.getElementById("cfg-sep").value = config.pathSeparator || "auto";
+
+      // 联动灰显与禁用状态
+      const bodyEl = document.getElementById("drop-settings-body");
+      if (bodyEl) {
+        bodyEl.classList.toggle("row-dim", !isEnabled);
+        bodyEl.setAttribute("aria-disabled", isEnabled ? "false" : "true");
+        if (!isEnabled) bodyEl.title = "需先开启右上角「苍蓝空投总开关」才会生效";
+        else bodyEl.removeAttribute("title");
+        bodyEl.querySelectorAll("input, select, button").forEach((el) => {
+          el.disabled = !isEnabled;
+        });
+      }
+      const rowAppend = document.getElementById("row-append-path");
+      if (rowAppend) {
+        const dimAppend = isEnabled && !isMention;
+        rowAppend.classList.toggle("row-dim", dimAppend);
+        if (dimAppend) rowAppend.title = "仅在「原生青色标签」模式下生效";
+        else rowAppend.removeAttribute("title");
+        rowAppend.querySelectorAll("input, select, button").forEach((el) => {
+          el.disabled = !isEnabled || !isMention;
+        });
+      }
+      const rowPlain = document.getElementById("row-plain-path-opts");
+      if (rowPlain) {
+        const plainActive = !isMention || appendPlain;
+        const dimPlain = isEnabled && !plainActive;
+        rowPlain.classList.toggle("row-dim", dimPlain);
+        if (dimPlain) rowPlain.title = "需切换为「纯文本路径」或开启「原生标签后附带完整路径」才会生效";
+        else rowPlain.removeAttribute("title");
+        rowPlain.querySelectorAll("input, select, button").forEach((el) => {
+          el.disabled = !isEnabled || !plainActive;
+        });
+      }
       document.getElementById("cfg-cleanup").value = String(config.autoCleanupDays ?? 14);
       document.getElementById("cfg-dir").value = config.imageDir || "";
 
