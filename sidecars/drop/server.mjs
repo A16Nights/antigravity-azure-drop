@@ -1,3 +1,4 @@
+import os from "node:os";
 /**
  * 苍蓝流笺（Azure Drop）— Sidecar HTTP Server + CDP 守护入口
  * 零第三方依赖，纯 Node.js 原生 ESM 实现
@@ -8,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { checkGithubUpdate } from "../../lib/update-checker.mjs";
+import { checkGithubUpdate, applyPluginUpdate } from "../../lib/update-checker.mjs";
 import {
   isLeftSidebarEnabled,
   setLeftSidebarEnabled,
@@ -158,8 +159,25 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && pathname === "/api/check-update") {
       const force = url.searchParams.get("force") === "1";
-      const info = await checkGithubUpdate({ pluginRoot: PLUGIN_ROOT, repo: "A16Nights/antigravity-azure-drop", force });
+      const info = await checkGithubUpdate({ pluginRoot: PLUGIN_ROOT, repo: "A16Nights/antigravity-azure-drop", force, selfUpdateSupported: true });
       return sendJson(res, 200, info);
+    }
+    if (req.method === "POST" && pathname === "/api/apply-update") {
+      const body = await readBody(req).catch(() => ({}));
+      const pluginRoot = PLUGIN_ROOT;
+      const dataDir = path.join(os.homedir(), ".gemini", "azure-drop");
+      const cfgFile = path.join(dataDir, "config.json");
+      const result = await applyPluginUpdate({
+        pluginRoot,
+        repo: "A16Nights/antigravity-azure-drop",
+        force: Boolean(body?.force),
+        allowDirtyGit: false,
+        backupFiles: fs.existsSync(cfgFile) ? [cfgFile] : [],
+        backupBaseDir: fs.existsSync(dataDir) ? path.join(dataDir, "backups") : "",
+      });
+      const conflict = ["DIRTY_WORKTREE", "UPDATE_IN_PROGRESS"].includes(result.code);
+      sendJson(res, result.ok ? 200 : conflict ? 409 : 500, result);
+      return;
     }
 
     if (req.method === "GET" && pathname === "/api/sidebar-nav") {
