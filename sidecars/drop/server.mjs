@@ -1,4 +1,3 @@
-import os from "node:os";
 /**
  * 苍蓝流笺（Azure Drop）— Sidecar HTTP Server + CDP 守护入口
  * 零第三方依赖，纯 Node.js 原生 ESM 实现
@@ -23,6 +22,7 @@ import { injectAzureUiKit } from "../../lib/azure-ui-kit.mjs";
 import { handleAzureOnboardingHttp, injectAzureOnboarding } from "../../lib/azure-onboarding.mjs";
 import { DROP_ONBOARDING_GUIDE } from "./onboarding-guide.mjs";
 import {
+  CONFIG_PATH,
   loadConfig,
   saveConfig,
   loadStats,
@@ -165,15 +165,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && pathname === "/api/apply-update") {
       const body = await readBody(req).catch(() => ({}));
       const pluginRoot = PLUGIN_ROOT;
-      const dataDir = path.join(os.homedir(), ".gemini", "azure-drop");
-      const cfgFile = path.join(dataDir, "config.json");
       const result = await applyPluginUpdate({
         pluginRoot,
         repo: "A16Nights/antigravity-azure-drop",
         force: Boolean(body?.force),
         allowDirtyGit: false,
-        backupFiles: fs.existsSync(cfgFile) ? [cfgFile] : [],
-        backupBaseDir: fs.existsSync(dataDir) ? path.join(dataDir, "backups") : "",
+        backupFiles: [CONFIG_PATH],
+        backupBaseDir: path.join(path.dirname(CONFIG_PATH), "backups"),
       });
       const conflict = ["DIRTY_WORKTREE", "UPDATE_IN_PROGRESS"].includes(result.code);
       sendJson(res, result.ok ? 200 : conflict ? 409 : 500, result);
